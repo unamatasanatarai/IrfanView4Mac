@@ -290,8 +290,8 @@ tell application "Finder"
         if exists file ".background:background.tiff" then
             set background picture of theViewOptions to file ".background:background.tiff"
         end if
-        set position of item "${app_display_name}.app" of container window to {180, 200}
-        set position of item "Applications" of container window to {480, 200}
+        set position of item "${app_display_name}.app" of container window to {290, 207}
+        set position of item "Applications" of container window to {580, 207}
         update without registering applications
         delay 1
         close
