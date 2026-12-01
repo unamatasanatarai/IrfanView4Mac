@@ -14,9 +14,7 @@ IrfanView for Mac brings fast, folder-first image viewing and power-user media w
 ![Architecture](https://img.shields.io/badge/Arch-arm64%20%7C%20x86__64-555555)
 ![License](https://img.shields.io/badge/License-GPL--2.0-blue.svg)
 
-<p align="center">
-  <img src="docs/screenshots/theme-viewer-dark.png" alt="IrfanView for Mac main viewer window in dark mode" />
-</p>
+> **Download:** Grab the latest Universal (`arm64` + `x86_64`) DMG from [GitHub Releases](https://github.com/unamatasanatarai/IrfanView4Mac/releases/latest).
 
 ---
 
@@ -27,8 +25,9 @@ Managing large image folders on macOS often means bouncing between Preview for v
 IrfanView for Mac unifies the entire workflow into a single native AppKit application:
 
 - **Instant folder navigation** with neighbor preloading and EXIF-aware decoding.
-- **Keyboard-first control** where every menu command is customizable with conflict detection.
+- **Keyboard-first control** where every menu command is customizable with conflict detection, `Esc` dismissal for modals and tool windows, and a double-press `⌘Q` quit guard.
 - **Non-destructive batch and metadata tools** that protect originals and rewrite EXIF/IPTC/XMP tags without re-compressing pixels.
+- **Portable configuration** with single-file JSON export/import for preferences, keyboard shortcuts, and batch presets.
 - **Native macOS integration** supporting Light/Dark appearance, Finder Services, Dock drops, and system scanners.
 
 ---
@@ -45,7 +44,7 @@ Switch to borderless full-screen mode (`F`) with optional filename overlays and 
 Browse directories with a split folder tree and disk-cached thumbnail grid (`⇧⌘T`). Filter, sort, tag, and multi-select images, then rename (`F2`), move (`F7`), copy (`F8`), search (`⌘F`), reveal in Finder, or Move to Trash with Undo.
 
 ### Image Editing & Flexible Export
-Crop and straighten, resize or resample (Lanczos, Mitchell, bicubic), adjust canvas size, rotate/flip, and apply grayscale, negative, or sharpen filters with undo support. Save or export with configurable JPEG/HEIC/JPEG 2000 quality, progressive JPEG encoding, DPI preservation, and metadata retention.
+Crop and straighten, resize or resample (Lanczos, Mitchell, bicubic), adjust canvas size, rotate/flip, and apply grayscale, negative, or sharpen filters with undo support. Save or export with configurable JPEG/HEIC/JPEG 2000 quality, progressive JPEG encoding, DPI preservation, metadata retention, and optional overwrite confirmation before replacing originals.
 
 ### Parallel Batch Conversion & Renaming
 Convert formats, rename files, or run both in one pass (`⇧⌘B`). Chain ordered processing steps, build dynamic names using tokens (`$N`, `###`, `$E36867(%Y-%m-%d)`), preview results with a dry-run table before touching disk, save reusable presets, and process files in parallel without ever overwriting originals.
@@ -54,10 +53,13 @@ Convert formats, rename files, or run both in one pass (`⇧⌘B`). Chain ordere
 Inspect general file attributes alongside camera, exposure, lens, GPS, IPTC, XMP, and ICC profile tags in a filterable, copyable panel (`⌘I`, `E`). Edit author, copyright, keywords, comments, date shifts, and GPS coordinates (`⇧⌘E`)—rewritten atomically without re-compressing pixels in JPEG, PNG, TIFF, and HEIC files.
 
 ### Exact & Visual Duplicate Detection
-Scan folders and subdirectories (`⇧⌘D`) for byte-identical duplicates (SHA-256) or visually similar images (perceptual hashing with adjustable tolerance), then mark redundant copies and move them to Trash.
+Scan folders and subdirectories (`⇧⌘D`) for byte-identical duplicates (SHA-256) or visually similar images (perceptual hashing with adjustable tolerance). Review groups with a built-in image preview panel, relative folder paths, and file size details, toggle marks with the spacebar, and move redundant copies to Trash.
 
 ### Scanning, Multipage Export & Printing
-Acquire pages from connected or network scanners via ImageCaptureCore, reorder scanned pages, and combine them into multipage PDF or LZW-compressed TIFF files. Print one image per page through the standard macOS print panel (paper, orientation, scaling, copies and preview).
+Acquire pages from connected or network scanners via ImageCaptureCore, reorder scanned pages, and combine them into multipage PDF or LZW-compressed TIFF files. Print single or multiple images per page with custom scaling, margins, grid rows/columns, captions, borders, and page numbers.
+
+### Customizable Shortcuts, Preferences & Portable Settings
+Re-assign any menu command in the Keyboard Shortcut Editor with live conflict detection, or back up and restore your entire setup—preferences, keyboard shortcuts, and batch presets—in a single JSON archive. A built-in quit confirmation guard (`QuitGuard`) prevents accidental `⌘Q` exits by requiring a second press with a floating HUD prompt.
 
 ---
 
@@ -66,28 +68,7 @@ Acquire pages from connected or network scanners via ImageCaptureCore, reorder s
 1. **Open** any image or folder via the app, Finder *Open With*, or by dropping files onto the Dock icon.
 2. **Browse & Inspect** using keyboard navigation, zoom presets, the EXIF/IPTC/XMP info panel (`⌘I`), or the Thumbnail Browser (`⇧⌘T`).
 3. **Process & Organize** by applying quick edits, running a Batch Conversion/Rename job (`⇧⌘B`), updating metadata losslessly (`⇧⌘E`), or finding duplicates (`⇧⌘D`).
-4. **Save or Output** with full control over format, compression quality, metadata retention, or multipage PDF/TIFF export.
-
----
-
-## Product Tour
-
-| Thumbnail Browser (`⇧⌘T`) | Batch Conversion / Rename (`⇧⌘B`) |
-|---|---|
-| ![Thumbnail Browser](docs/screenshots/M6-thumbnails.png) | ![Batch Conversion and Rename](docs/screenshots/M8-batch.png) |
-| **Folder tree & cached grid** with tagging, sorting, and live selection counts. | **Parallel batch pipeline** with token-based rename previews and presets. |
-
-| Find Duplicates (`⇧⌘D`) | Image Information (`⌘I` / `E`) |
-|---|---|
-| ![Find Duplicates](docs/screenshots/M10-duplicates.png) | ![Image Information](docs/screenshots/M4-exif.png) |
-| **Exact (SHA-256) and perceptual** similarity grouping with one-click cleanup. | **Filterable EXIF, lens, GPS, and IPTC** inspection with clipboard copy. |
-
-| Keyboard Shortcut Editor |
-|---|
-| ![Keyboard Shortcut Editor](docs/screenshots/M11-shortcut-editor.png) |
-| **Every command re-assignable** with live conflict detection and JSON import/export. |
-
-Additional milestone and theme captures are available in [docs/screenshots](docs/screenshots).
+4. **Save or Output** with full control over format, compression quality, metadata retention, printing, or multipage PDF/TIFF export.
 
 ---
 
@@ -101,18 +82,24 @@ Additional milestone and theme captures are available in [docs/screenshots](docs
 
 ## Quick Start
 
-### Prerequisites
+### Install from Release
+
+Download the latest Universal (`arm64` + `x86_64`) `.dmg` from [GitHub Releases](https://github.com/unamatasanatarai/IrfanView4Mac/releases/latest), open the disk image, and drag **IrfanView for Mac** into **Applications**.
+
+### Build from Source
+
+#### Prerequisites
 
 - **macOS 12.0** or later
 - **Xcode Command Line Tools** (`swiftc`, `xcrun`, `codesign`, `lipo`, `sips`, `iconutil`)
 - `make` and `bash`
 
-### Build and Run Locally
+#### Build and Run Locally
 
 Clone the repository and launch a debug build directly:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/unamatasanatarai/IrfanView4Mac.git
 cd IrfanView4Mac
 make run
 ```
