@@ -279,8 +279,13 @@ enum EditTests {
             Dialogs.confirmOverride = { _ in false }
             viewer.rotateRight(nil)
             viewer.saveDocument(nil)
-            Dialogs.confirmOverride = { _ in true }
             try expectEqual(try ImageDecoder.info(for: out).pixelWidth, 3, "declined: file untouched")
+            viewer.prefs.set(false, for: PrefKeys.confirmOverwrite)
+            viewer.saveDocument(nil)
+            let widthAfterSave = try ImageDecoder.info(for: out).pixelWidth
+            try expect(widthAfterSave != 3, "asking turned off: saved without the (declining) prompt")
+            viewer.prefs.set(true, for: PrefKeys.confirmOverwrite)
+            Dialogs.confirmOverride = { _ in true }
             try expectEqual(viewer.defaultSaveOptions.format, .jpeg)
             let accessory = SaveAccessory(options: viewer.defaultSaveOptions)
             let panel = viewer.makeSavePanel(viewer.imageDocument!, accessory)

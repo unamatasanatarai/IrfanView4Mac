@@ -152,7 +152,7 @@ compile_swift_incremental() {
     local jobs swiftc_ver sig_file new_sig old_sig=""
     jobs="$(cpu_job_count)"
     swiftc_ver="$(swiftc --version 2>/dev/null | head -n 1 || echo unknown)"
-    new_sig="${swiftc_ver}|${sdk_path}|${module_name}|${flags[*]}"
+    new_sig="batch|${swiftc_ver}|${sdk_path}|${module_name}|${flags[*]}"
     sig_file="${inc_dir}/build.sig"
 
     if [[ -f "$sig_file" ]]; then
@@ -168,8 +168,11 @@ compile_swift_incremental() {
     local map_file="${inc_dir}/output-file-map.json"
     write_output_file_map "$map_file" "$inc_dir" "${sources[@]}"
 
+    # Batch mode hands each compiler process a group of files instead of one, so the
+    # whole module is parsed and type-checked a few times rather than once per file.
     swiftc \
         -incremental \
+        -enable-batch-mode \
         -output-file-map "$map_file" \
         -module-name "$module_name" \
         -j "$jobs" \

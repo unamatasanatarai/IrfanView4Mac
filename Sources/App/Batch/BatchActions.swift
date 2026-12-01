@@ -115,7 +115,7 @@ extension BatchWindowController {
         progressLabel.stringValue = lastReport.components(separatedBy: "\n").first ?? ""
         controller.refreshPlan()
         guard Dialogs.confirm(lastReport, info: "Open the output folder?", ok: "Open Folder") else { return }
-        _ = controller.outputFolder.map { NSWorkspace.shared.open($0) }
+        controller.outputFolder.map(FileOperations.openInDefaultApp)
     }
 }
 
@@ -128,9 +128,7 @@ public final class StepsListEditor: NSObject, NSTableViewDataSource, NSTableView
 
     public init(steps: [ProcessingStep], apply: @escaping ([ProcessingStep]) -> Void) {
         self.steps = steps
-        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 360, height: 220))
-        scroll.documentView = table
-        scroll.hasVerticalScroller = true
+        let scroll = TableKit.scroll(table, frame: NSRect(x: 0, y: 0, width: 360, height: 220))
         scroll.widthAnchor.constraint(equalToConstant: 360).isActive = true
         scroll.heightAnchor.constraint(equalToConstant: 220).isActive = true
         var this: StepsListEditor?
@@ -144,6 +142,7 @@ public final class StepsListEditor: NSObject, NSTableViewDataSource, NSTableView
         column.width = 340
         table.addTableColumn(column)
         table.headerView = nil
+        TableKit.style(table)
         table.dataSource = self
         table.delegate = self
         table.target = self
@@ -154,7 +153,7 @@ public final class StepsListEditor: NSObject, NSTableViewDataSource, NSTableView
     public func numberOfRows(in tableView: NSTableView) -> Int { steps.count }
 
     public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        NSTextField(labelWithString: "\(row + 1). \(steps[row].title)")
+        TableKit.label("\(row + 1). \(steps[row].title)")
     }
 
     func addStep(_ popupIndex: Int) {

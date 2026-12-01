@@ -294,7 +294,7 @@ enum BrowserValidation {
 /// Path, filter field, sort menu, size slider and "tagged only" switch above the grid (frame layout).
 final class BrowserTopBar: NSView {
     let path = NSTextField(labelWithString: "")
-    let filter = NSSearchField()
+    let filter = TextInput.style(NSSearchField())
     let sort = NSPopUpButton()
     let size = NSSlider(value: 160, minValue: 64, maxValue: 400, target: nil, action: nil)
     let tagged = NSButton(checkboxWithTitle: "Tagged only", target: nil, action: nil)

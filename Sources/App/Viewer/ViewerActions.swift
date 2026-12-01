@@ -112,7 +112,7 @@ public enum TextPrompt {
         if let override = override { return override(message) }
         let alert = NSAlert()
         alert.messageText = message
-        let field = NSTextField(string: defaultValue)
+        let field = TextInput.field(defaultValue)
         field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
         alert.accessoryView = field
         alert.addButton(withTitle: "OK")

@@ -42,9 +42,7 @@ public final class ScanWindowController: NSWindowController, ICDeviceBrowserDele
         folderLabel.lineBreakMode = .byTruncatingHead
         folderLabel.stringValue = session.folder.path
         configureTable()
-        let scroll = NSScrollView()
-        scroll.documentView = table
-        scroll.hasVerticalScroller = true
+        let scroll = TableKit.scroll(table)
         scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
         let side = NSStackView(views: [
             BatchColumn.heading("Scanner"), devicePopup, statusLabel,
@@ -68,6 +66,7 @@ public final class ScanWindowController: NSWindowController, ICDeviceBrowserDele
         column.width = 360
         table.addTableColumn(column)
         table.headerView = nil
+        TableKit.style(table)
         table.dataSource = self
         table.delegate = self
         table.target = self
@@ -164,7 +163,7 @@ public final class ScanWindowController: NSWindowController, ICDeviceBrowserDele
     public func numberOfRows(in tableView: NSTableView) -> Int { session.pages.count }
 
     public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        NSTextField(labelWithString: "\(row + 1). \(session.pages[row].lastPathComponent)")
+        TableKit.label("\(row + 1). \(session.pages[row].lastPathComponent)", truncation: .byTruncatingMiddle)
     }
 
     var selectedRow: Int? {

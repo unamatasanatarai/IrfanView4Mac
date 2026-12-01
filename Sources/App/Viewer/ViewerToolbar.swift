@@ -33,7 +33,7 @@ public final class ViewerToolbar: NSObject, NSToolbarDelegate {
     ]
 
     static let positionID = NSToolbarItem.Identifier("position")
-    public let positionField = NSTextField(string: "")
+    public let positionField = TextInput.field()
     public var onPositionEntered: ((Int) -> Void)?
 
     public func makeToolbar() -> NSToolbar {
@@ -93,7 +93,7 @@ public final class ViewerToolbar: NSObject, NSToolbarDelegate {
         item.label = "Position"
         item.paletteLabel = "Position"
         positionField.alignment = .center
-        positionField.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        positionField.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         positionField.target = self
         positionField.action = #selector(positionEntered(_:))
         positionField.widthAnchor.constraint(equalToConstant: 70).isActive = true

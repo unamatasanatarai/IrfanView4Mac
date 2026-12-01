@@ -39,14 +39,18 @@ public enum StatusFormatter {
     /// All status bar fields for an image, in order.
     public static func fields(info: ImageInfo?, position: String, zoomPercent: Int?, current: (width: Int, height: Int)? = nil) -> [String] {
         guard let info = info else { return [position].filter { !$0.isEmpty } }
-        let size = current ?? (info.pixelWidth, info.pixelHeight)
-        return [
+        let size: (width: Int, height: Int) = current ?? (info.pixelWidth, info.pixelHeight)
+        let bitsPerPixel = Int64(max(info.bitsPerPixel, 8))
+        let memory: Int64 = Int64(size.width) * Int64(size.height) * bitsPerPixel / 8
+        let zoomText: String = zoomPercent.map(zoom) ?? ""
+        let fields: [String] = [
             dimensions(width: size.width, height: size.height, bitsPerPixel: info.bitsPerPixel),
             position,
-            zoomPercent.map(zoom) ?? "",
-            sizes(file: info.fileSize, memory: Int64(size.width * size.height * max(info.bitsPerPixel, 8) / 8)),
+            zoomText,
+            sizes(file: info.fileSize, memory: memory),
             date(info.modificationDate)
-        ].filter { !$0.isEmpty }
+        ]
+        return fields.filter { !$0.isEmpty }
     }
 
     /// Window title: `name - IrfanView for Mac`, with the zoom when it is not 100% and `*` when modified.

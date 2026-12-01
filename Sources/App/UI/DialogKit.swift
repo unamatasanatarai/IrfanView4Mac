@@ -22,10 +22,39 @@ final class ActionTarget: NSObject {
     }
 }
 
+/// The one look for every text input in the app: rounded bezel, standard size and font, a single line that scrolls.
+public enum TextInput {
+    public static func field(_ text: String = "", placeholder: String? = nil) -> NSTextField {
+        let field = style(NSTextField(string: text))
+        field.placeholderString = placeholder
+        return field
+    }
+
+    public static func search(placeholder: String) -> NSSearchField {
+        let field = style(NSSearchField())
+        field.placeholderString = placeholder
+        return field
+    }
+
+    @discardableResult
+    public static func style<Field: NSTextField>(_ field: Field) -> Field {
+        field.controlSize = .regular
+        field.font = .systemFont(ofSize: NSFont.systemFontSize)
+        field.usesSingleLineMode = true
+        field.lineBreakMode = .byClipping
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        guard !(field is NSSearchField) else { return field }
+        field.isBezeled = true
+        field.bezelStyle = .roundedBezel
+        return field
+    }
+}
+
 /// Factory for small form controls wired to closures.
 public enum Controls {
     public static func number(_ value: Double, width: CGFloat = 80, _ onChange: @escaping (Double) -> Void) -> NSTextField {
-        let field = NSTextField(string: MetadataFormat.trimmed(value))
+        let field = TextInput.field(MetadataFormat.trimmed(value))
         field.widthAnchor.constraint(equalToConstant: width).isActive = true
         field.cell?.sendsActionOnEndEditing = true
         ActionTarget.attach(to: field) { onChange($0.doubleValue) }

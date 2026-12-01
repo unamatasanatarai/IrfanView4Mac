@@ -88,7 +88,7 @@ enum PresentationTests {
             try expectEqual(panel.cellText(row: 0, column: "key"), "General")
             try expectEqual(panel.cellText(row: 1, column: "key"), "File Name")
             try expectEqual(panel.cellText(row: 1, column: "value"), "photo.jpg")
-            try expect(panel.tableView(panel.table, viewFor: nil, row: 1) is NSTextField)
+            try expect(panel.tableView(panel.table, viewFor: nil, row: 1) is NSTableCellView)
             panel.scopeControl.selectedSegment = 2
             panel.scopeChanged(panel.scopeControl)
             try expectEqual(panel.cellText(row: 0, column: "key"), "Camera")

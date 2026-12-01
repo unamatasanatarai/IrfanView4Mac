@@ -66,3 +66,12 @@ enum Fixtures {
         return dir
     }
 }
+
+func expectThrows(_ message: String = "", line: UInt = #line, _ work: () throws -> Void) throws {
+    do {
+        try work()
+    } catch {
+        return
+    }
+    throw TestFailure(description: "\(message) expected an error (line \(line))")
+}

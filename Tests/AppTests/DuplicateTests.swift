@@ -72,13 +72,20 @@ enum DuplicateTests {
             try expectEqual(finder.numberOfRows(in: finder.table), 3)
             try expect(finder.tableView(finder.table, isGroupRow: 0) && !finder.tableView(finder.table, isGroupRow: 1))
             try expect(finder.groupTitle(0).contains("identical"))
-            try expect(finder.tableView(finder.table, viewFor: nil, row: 0) is NSTextField)
+            try expect(finder.tableView(finder.table, viewFor: nil, row: 0) is NSTableCellView)
+            try expect(!finder.tableView(finder.table, shouldSelectRow: 0) && finder.tableView(finder.table, shouldSelectRow: 1))
+            try expect(finder.tableView(finder.table, heightOfRow: 0) > finder.tableView(finder.table, heightOfRow: 1))
+            try expect(!finder.toleranceSlider.isEnabled && !finder.trashButton.isEnabled && !finder.openButton.isEnabled)
             let markColumn = finder.table.tableColumns[0]
             let box = finder.tableView(finder.table, viewFor: markColumn, row: 1) as! NSButton
             finder.toggleMark(box)
             try expectEqual(finder.results.marked.count, 1)
+            try expect(finder.trashButton.isEnabled && finder.statusLabel.stringValue.contains("to free"))
             try expect(finder.cellText(finder.results.groups[0].files[0], column: "info").contains("64 x 48"))
-            try expect(finder.tableView(finder.table, viewFor: finder.table.tableColumns[3], row: 1) is NSTextField)
+            try expect(finder.tableView(finder.table, viewFor: finder.table.tableColumns[3], row: 1) is NSTableCellView)
+            try expectEqual(finder.cellText(finder.results.groups[0].files[0], column: "folder"), "(search folder)")
+            try expectEqual(finder.relativeFolder(dir.appendingPathComponent("sub/x.png")), "sub")
+            try expectEqual(finder.relativeFolder(URL(fileURLWithPath: "/elsewhere/x.png")), "/elsewhere")
             finder.clearMarks()
             finder.markAllButBest()
             finder.trashMarked()
@@ -88,16 +95,25 @@ enum DuplicateTests {
             finder.show(DuplicateResults(groups: DuplicateFinder.exact(entries(dir))))
             finder.table.selectRowIndexes([1], byExtendingSelection: false)
             finder.tableViewSelectionDidChange(Notification(name: .init("x")))
-            try expect(finder.preview.image != nil)
+            try expect(finder.preview.image != nil && finder.previewPlaceholder.isHidden && finder.openButton.isEnabled)
+            try expect(finder.previewCaption.stringValue.contains(".png") && finder.caption(at: 0).isEmpty)
+            finder.toggleSelectedMarks()
+            try expectEqual(finder.results.marked.count, 1)
+            finder.table.keyDown(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                                         characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)!)
+            try expectEqual(finder.results.marked.count, 0)
             finder.openSelected()
             try expectEqual(opened.count, 1)
             finder.doubleClicked()
             try expect(finder.row(at: 0) == nil && finder.row(at: 99) == nil)
-            finder.mode = .similar
+            finder.setMode(.similar)
+            try expect(finder.toleranceSlider.isEnabled)
             done = false
             finder.find { done = true }
+            try expectEqual(finder.findButton.title, "Stop")
             finder.findOrStop()
             waitUntil { done }
+            try expectEqual(finder.findButton.title, "Find")
             try expect(!finder.isSearching)
             try expectEqual(DuplicateFinderWindowController.search([], mode: .similar, threshold: 3) { false }.count, 0)
         }

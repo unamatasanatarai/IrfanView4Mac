@@ -69,13 +69,21 @@ public final class ImagePrintView: NSView {
     func draw(_ item: PrintItem, in page: CGRect) {
         let rect = ImagePrintView.fit(item.pixelSize, in: page)
         guard let ctx = NSGraphicsContext.current?.cgContext,
-              let image = item.load(Int(max(rect.width, rect.height) / 72 * 300)) else { return }
+              let image = item.load(ImagePrintView.printPixels(rect)) else { return }
         CanvasDrawing.draw(image, in: rect, context: ctx, quality: .high)
+    }
+
+    /// Pixels needed along the longer side to print `rect` (in points) at 300 dpi.
+    static func printPixels(_ rect: CGRect) -> Int {
+        let longest: CGFloat = max(rect.width, rect.height)
+        return Int(longest / 72 * 300)
     }
 
     /// The largest rectangle of the image's aspect that fits in `box`, centred.
     static func fit(_ size: CGSize, in box: CGRect) -> CGRect {
-        let scale = min(box.width / max(1, size.width), box.height / max(1, size.height))
+        let sx: CGFloat = box.width / max(1, size.width)
+        let sy: CGFloat = box.height / max(1, size.height)
+        let scale: CGFloat = min(sx, sy)
         let w = size.width * scale, h = size.height * scale
         return CGRect(x: box.midX - w / 2, y: box.midY - h / 2, width: w, height: h)
     }

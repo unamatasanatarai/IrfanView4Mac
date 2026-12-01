@@ -10,12 +10,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     lazy var preferencesController = PreferencesWindowController()
     lazy var shortcutEditorController = ShortcutEditorWindowController()
     lazy var browser: ThumbnailBrowserWindowController = makeBrowser()
+    let quitGuard = QuitGuard()
+    var escapeMonitor: Any?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         Theme.apply()
         installMainMenu()
         installServices()
+        escapeMonitor = escapeMonitor ?? EscapeKey.install()
         NotificationCenter.default.addObserver(self, selector: #selector(shortcutsChanged), name: ShortcutStore.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(preferencesChanged), name: Preferences.didChange, object: nil)
         launchOptions = LaunchOptions.parse(CommandLine.arguments)
@@ -46,6 +49,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         guard !urls.isEmpty else { return }
         let viewer = windows.viewerForOpening(reuse: Preferences.shared.value(PrefKeys.reuseWindow))
         viewer.showWindow(nil)
+        viewer.window?.makeKeyAndOrderFront(nil)
         viewer.open(urls)
     }
 
@@ -225,9 +229,40 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         NSDocumentController.shared.clearRecentDocuments(sender)
     }
 
+    // MARK: Viewer commands without a key window
+
+    /// Menu commands of the viewer, e.g. Rotate or Negative.
+    static let viewerActions: Set<Selector> = Set(CommandCatalog.all.map(\.action))
+
+    /// When no window is key (say, just after a panel closed) the responder chain ends here; viewer commands
+    /// then go to the front viewer instead of being disabled.
+    func viewerHandling(_ selector: Selector?) -> ViewerWindowController? {
+        guard let selector = selector, AppDelegate.viewerActions.contains(selector),
+              let viewer = windows.frontmostViewer(), viewer.responds(to: selector) else { return nil }
+        return viewer
+    }
+
+    public override func responds(to aSelector: Selector!) -> Bool {
+        super.responds(to: aSelector) || viewerHandling(aSelector) != nil
+    }
+
+    public override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        viewerHandling(aSelector) ?? super.forwardingTarget(for: aSelector)
+    }
+
+    @objc public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        guard !super.responds(to: item.action), let viewer = viewerHandling(item.action) else { return true }
+        return viewer.validateMenuItem(item)
+    }
+
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { windows.newViewer().showWindow(nil) }
         return true
+    }
+
+    /// The quit shortcut must be pressed twice; Quit from the menu or the Dock is immediate.
+    public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        quitGuard.allowsQuit(for: sender.currentEvent) ? .terminateNow : .terminateCancel
     }
 
     public func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -264,7 +299,9 @@ public enum OpenPanels {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.begin { response in
-            if response == .OK { completion(panel.urls) }
+            guard response == .OK else { return }
+            // After the panel has gone, so the viewer that shows the files becomes the key window.
+            DispatchQueue.main.async { completion(panel.urls) }
         }
     }
 
@@ -275,7 +312,8 @@ public enum OpenPanels {
         panel.canCreateDirectories = true
         panel.prompt = prompt
         panel.begin { response in
-            chosenURL(response, panel.url).map(completion)
+            guard let url = chosenURL(response, panel.url) else { return }
+            DispatchQueue.main.async { completion(url) }
         }
     }
 }

@@ -59,7 +59,7 @@ public final class MetadataPanelController: NSWindowController, NSTableViewDataS
     public private(set) var model = MetadataTableModel()
     var rows: [MetadataTableModel.Row] = []
     let table = NSTableView()
-    let search = NSSearchField()
+    let search = TextInput.style(NSSearchField())
     let scopeControl = NSSegmentedControl(labels: ["All", "Information", "EXIF / IPTC / XMP"], trackingMode: .selectOne, target: nil, action: nil)
     public private(set) var currentURL: URL?
 
@@ -84,9 +84,7 @@ public final class MetadataPanelController: NSWindowController, NSTableViewDataS
         search.placeholderString = "Filter"
         search.delegate = self
         configureTable()
-        let scroll = NSScrollView()
-        scroll.documentView = table
-        scroll.hasVerticalScroller = true
+        let scroll = TableKit.scroll(table)
         let buttons = NSStackView(views: [NSButton(title: "Copy", target: self, action: #selector(copy(_:))),
                                           NSButton(title: "Copy All", target: self, action: #selector(copyAll(_:)))])
         let stack = NSStackView(views: [scopeControl, search, scroll, buttons])
@@ -105,6 +103,7 @@ public final class MetadataPanelController: NSWindowController, NSTableViewDataS
             table.addTableColumn(column)
         }
         table.allowsMultipleSelection = true
+        TableKit.style(table)
         table.usesAlternatingRowBackgroundColors = true
         table.dataSource = self
         table.delegate = self
@@ -167,10 +166,9 @@ public final class MetadataPanelController: NSWindowController, NSTableViewDataS
     }
 
     public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let label = NSTextField(labelWithString: cellText(row: row, column: tableColumn?.identifier.rawValue))
-        label.isSelectable = true
-        label.lineBreakMode = .byTruncatingMiddle
-        return label
+        let cell = TableKit.label(cellText(row: row, column: tableColumn?.identifier.rawValue), truncation: .byTruncatingMiddle)
+        cell.textField?.isSelectable = true
+        return cell
     }
 
     func cellText(row: Int, column: String?) -> String {

@@ -120,7 +120,7 @@ enum PrintScanTests {
             window.openScansInViewer = false
             window.received(nil, error: nil)
             window.received(nil, error: ImageError.noImage("scanner"))
-            try expect(window.tableView(window.table, viewFor: nil, row: 0) is NSTextField)
+            try expect(window.tableView(window.table, viewFor: nil, row: 0) is NSTableCellView)
             window.table.selectRowIndexes([0], byExtendingSelection: false)
             window.moveSelected(by: 1)
             try expectEqual(window.session.pages.first?.lastPathComponent, "img2.png")

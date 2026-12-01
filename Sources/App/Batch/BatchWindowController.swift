@@ -9,8 +9,8 @@ public final class BatchWindowController: NSWindowController, NSTableViewDataSou
     let modeButtons: [NSButton]
     let formatPopup = NSPopUpButton()
     let stepsLabel = NSTextField(labelWithString: "")
-    let patternField = NSTextField(string: "")
-    let outputField = NSTextField(string: "")
+    let patternField = TextInput.field()
+    let outputField = TextInput.field()
     let presetPopup = NSPopUpButton()
     let progress = NSProgressIndicator()
     let progressLabel = NSTextField(labelWithString: "")
@@ -25,14 +25,14 @@ public final class BatchWindowController: NSWindowController, NSTableViewDataSou
         self.presets = presets
         controller = BatchController()
         modeButtons = BatchMode.allCases.map { NSButton(radioButtonWithTitle: $0.title, target: nil, action: nil) }
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 640), styleMask: [.titled, .closable, .miniaturizable, .resizable],
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1140, height: 680), styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.title = "Batch Conversion / Rename"
         super.init(window: window)
         window.delegate = self
-        window.minSize = NSSize(width: 960, height: 600)
+        window.minSize = NSSize(width: 1080, height: 620)
         window.contentView = makeContent()
-        window.setContentSize(NSSize(width: 1040, height: 640))
+        window.setContentSize(NSSize(width: 1140, height: 680))
         window.center()
         controller.onChange = { [weak self] in self?.planChanged() }
         syncControls()
@@ -46,8 +46,8 @@ public final class BatchWindowController: NSWindowController, NSTableViewDataSou
         let split = NSSplitView()
         split.isVertical = true
         split.dividerStyle = .thin
-        split.addArrangedSubview(BatchColumn(views: settingsViews()))
-        split.addArrangedSubview(BatchColumn(views: inputViews()))
+        split.addArrangedSubview(BatchColumn(views: settingsViews(), width: 480))
+        split.addArrangedSubview(BatchColumn(views: inputViews(), width: 660))
         let root = BatchRootView(split: split, bottom: Controls.row(bottomViews()))
         return root
     }
@@ -69,10 +69,10 @@ public final class BatchWindowController: NSWindowController, NSTableViewDataSou
                           Controls.button("Advanced…") { [weak self] in self?.showStepsEditor() }]),
             stepsLabel,
             BatchColumn.heading("Batch rename settings"),
-            Controls.row([NSTextField(labelWithString: "Name pattern:"), patternField, Controls.button("Options…") { [weak self] in self?.showRenameOptions() }]),
+            BatchColumn.fieldRow([NSTextField(labelWithString: "Name pattern:"), patternField, Controls.button("Options…") { [weak self] in self?.showRenameOptions() }]),
             help,
             BatchColumn.heading("Output directory for result files"),
-            Controls.row([outputField, Controls.button("Browse…") { [weak self] in self?.chooseOutput() }]),
+            BatchColumn.fieldRow([outputField, Controls.button("Browse…") { [weak self] in self?.chooseOutput() }]),
             Controls.row([Controls.button("Use source folder") { [weak self] in self?.setOutput(nil) },
                           Controls.checkbox("Create subfolders like the source", on: false) { [weak self] on in self?.controller.update { $0.preserveStructure = on } }]),
             Controls.row([NSTextField(labelWithString: "If a file exists:"),
@@ -82,17 +82,15 @@ public final class BatchWindowController: NSWindowController, NSTableViewDataSou
 
     func inputViews() -> [NSView] {
         configureTable()
-        let scroll = NSScrollView()
-        scroll.documentView = table
-        scroll.hasVerticalScroller = true
+        let scroll = TableKit.scroll(table)
         scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 380).isActive = true
         return [
             BatchColumn.heading("Input files"), scroll,
-            Controls.row([Controls.button("Add Files…") { [weak self] in self?.chooseInputs() },
-                          Controls.checkbox("Include subfolders", on: false) { [weak self] in self?.recursive = $0 },
-                          Controls.button("Remove") { [weak self] in self?.removeSelected() },
-                          Controls.button("Remove All") { [weak self] in self?.controller.removeAll() },
-                          Controls.button("Sort") { [weak self] in self?.controller.sortByName() }])
+            BatchColumn.fill(Controls.row([Controls.button("Add Files…") { [weak self] in self?.chooseInputs() },
+                                           Controls.checkbox("Include subfolders", on: false) { [weak self] in self?.recursive = $0 }, BatchColumn.spacer(),
+                                           Controls.button("Sort") { [weak self] in self?.controller.sortByName() },
+                                           Controls.button("Remove") { [weak self] in self?.removeSelected() },
+                                           Controls.button("Remove All") { [weak self] in self?.controller.removeAll() }]))
         ]
     }
 
@@ -116,6 +114,7 @@ public final class BatchWindowController: NSWindowController, NSTableViewDataSou
             table.addTableColumn(column)
         }
         table.allowsMultipleSelection = true
+        TableKit.style(table)
         table.usesAlternatingRowBackgroundColors = true
         table.dataSource = self
         table.delegate = self
@@ -176,10 +175,7 @@ public final class BatchWindowController: NSWindowController, NSTableViewDataSou
     public func numberOfRows(in tableView: NSTableView) -> Int { controller.inputs.count }
 
     public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let label = NSTextField(labelWithString: cellText(row: row, column: tableColumn?.identifier.rawValue))
-        label.lineBreakMode = .byTruncatingMiddle
-        label.toolTip = controller.inputs[row].path
-        return label
+        TableKit.label(cellText(row: row, column: tableColumn?.identifier.rawValue), truncation: .byTruncatingMiddle, tooltip: controller.inputs[row].path)
     }
 
     func cellText(row: Int, column: String?) -> String {
@@ -204,23 +200,47 @@ public final class BatchWindowController: NSWindowController, NSTableViewDataSou
 final class BatchColumn: NSView {
     let stack: NSStackView
 
-    init(views: [NSView]) {
+    init(views: [NSView], width: CGFloat = 500) {
         stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
         stack.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        super.init(frame: NSRect(x: 0, y: 0, width: 500, height: 560))
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 560))
         addSubview(stack)
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: topAnchor), stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor), stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor)
         ])
-        views.compactMap { $0 as? NSScrollView }.forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32).isActive = true }
+        views.filter { $0 is NSScrollView || $0.identifier == BatchColumn.fillID }.forEach {
+            $0.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32).isActive = true
+        }
     }
 
     required init?(coder: NSCoder) { nil }
+
+    static let fillID = NSUserInterfaceItemIdentifier("batch.fill")
+    static let buttonWidth: CGFloat = 100
+
+    /// A row that spans the column's full width, so rows line up on both edges.
+    static func fill(_ row: NSView) -> NSView {
+        row.identifier = fillID
+        return row
+    }
+
+    /// Label, a text field that takes the free width, and a trailing button of the shared width.
+    static func fieldRow(_ views: [NSView]) -> NSView {
+        views.compactMap { $0 as? NSTextField }.filter(\.isEditable).forEach { $0.setContentHuggingPriority(.defaultLow, for: .horizontal) }
+        (views.last as? NSButton)?.widthAnchor.constraint(equalToConstant: buttonWidth).isActive = true
+        return fill(Controls.row(views))
+    }
+
+    static func spacer() -> NSView {
+        let view = NSView()
+        view.setContentHuggingPriority(.init(1), for: .horizontal)
+        return view
+    }
 
     static func heading(_ text: String) -> NSTextField {
         let label = NSTextField(labelWithString: text)
@@ -237,9 +257,9 @@ final class BatchRootView: NSView {
     init(split: NSView, bottom: NSView) {
         self.split = split
         self.bottom = bottom
-        super.init(frame: NSRect(x: 0, y: 0, width: 1040, height: 640))
+        super.init(frame: NSRect(x: 0, y: 0, width: 1140, height: 680))
         bottom.translatesAutoresizingMaskIntoConstraints = true
-        bottom.frame = NSRect(x: 16, y: 10, width: 1008, height: 32)
+        bottom.frame = NSRect(x: 16, y: 10, width: 1108, height: 32)
         addSubview(split)
         addSubview(bottom)
     }

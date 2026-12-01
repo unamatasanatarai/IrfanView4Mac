@@ -96,8 +96,17 @@ public enum FileOperations {
         return url
     }
 
+    /// Shows files in Finder. Tests replace it so no Finder windows open.
+    public static var revealHandler: ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
+    /// Opens a file or folder with its default app (a folder opens in Finder). Tests replace it.
+    public static var openHandler: (URL) -> Void = { NSWorkspace.shared.open($0) }
+
     public static func reveal(_ urls: [URL]) {
-        NSWorkspace.shared.activateFileViewerSelecting(urls)
+        revealHandler(urls)
+    }
+
+    public static func openInDefaultApp(_ url: URL) {
+        openHandler(url)
     }
 
     public static func copyPaths(_ urls: [URL]) {

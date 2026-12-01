@@ -52,7 +52,7 @@ public final class ShortcutEditorModel {
 public final class ShortcutEditorViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
     public let model: ShortcutEditorModel
     let table = NSTableView()
-    let search = NSSearchField()
+    let search = TextInput.style(NSSearchField())
     var recordingRow: Int?
     var recordingCommand: CommandDescriptor?
     var monitor: Any?
@@ -68,9 +68,7 @@ public final class ShortcutEditorViewController: NSViewController, NSTableViewDa
         search.placeholderString = "Search commands or shortcuts"
         search.delegate = self
         configureTable()
-        let scroll = NSScrollView()
-        scroll.documentView = table
-        scroll.hasVerticalScroller = true
+        let scroll = TableKit.scroll(table)
         scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 380).isActive = true
         let buttons = NSStackView(views: [
             button("Record", #selector(record(_:))), button("Clear", #selector(clearShortcut(_:))),
@@ -80,10 +78,17 @@ public final class ShortcutEditorViewController: NSViewController, NSTableViewDa
         let stack = NSStackView(views: [search, scroll, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
+        stack.spacing = 12
         stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
         [search, scroll, buttons].forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32).isActive = true }
         stack.widthAnchor.constraint(greaterThanOrEqualToConstant: 600).isActive = true
         view = stack
+        refresh()
+        NotificationCenter.default.addObserver(self, selector: #selector(shortcutsChanged), name: ShortcutStore.didChange, object: nil)
+    }
+
+    /// Imported or reset elsewhere (e.g. Settings › Import): show the new shortcuts.
+    @objc func shortcutsChanged() {
         refresh()
     }
 
@@ -98,6 +103,7 @@ public final class ShortcutEditorViewController: NSViewController, NSTableViewDa
             column.width = CGFloat(width)
             table.addTableColumn(column)
         }
+        TableKit.style(table)
         table.dataSource = self
         table.delegate = self
         table.usesAlternatingRowBackgroundColors = true
@@ -118,9 +124,9 @@ public final class ShortcutEditorViewController: NSViewController, NSTableViewDa
 
     public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let column = tableColumn?.identifier.rawValue ?? ""
-        let label = NSTextField(labelWithString: cellText(column: column, row: row))
-        guard column == "shortcut", let warning = conflictIcon(for: model.rows[row]) else { return label }
-        return NSStackView(views: [label, warning])
+        let text = cellText(column: column, row: row)
+        guard column == "shortcut", let warning = conflictIcon(for: model.rows[row]) else { return TableKit.label(text) }
+        return TableKit.cell(NSStackView(views: [NSTextField(labelWithString: text), warning]))
     }
 
     /// A warning sign next to a shortcut that another command also uses; the tooltip names the other command.

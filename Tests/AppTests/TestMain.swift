@@ -17,8 +17,13 @@ struct TestMain {
         ("Duplicates", DuplicateTests.run),
         ("Finder integration", IntegrationTests.run),
         ("Printing & scanning", PrintScanTests.run),
-        ("Theme & settings UI", ThemeTests.run)
+        ("Theme & settings UI", ThemeTests.run),
+        ("Esc & Finder hooks", EscapeTests.run),
+        ("Settings backup", SettingsArchiveTests.run)
     ]
+
+    static var revealed: [URL] = []
+    static var opened: [URL] = []
 
     static func main() {
         _ = NSApplication.shared
@@ -29,6 +34,9 @@ struct TestMain {
             try FileManager.default.moveItem(at: url, to: target)
             return target
         }
+        // Never touch Finder or other apps from tests: record instead of revealing or opening.
+        FileOperations.revealHandler = { TestMain.revealed += $0 }
+        FileOperations.openHandler = { TestMain.opened.append($0) }
         Dialogs.errorOverride = { print("    (dialog) \($0.localizedDescription)") }
         print("==================================================")
         print("         Running Swift Native Test Suite          ")

@@ -42,13 +42,18 @@ extension ViewerWindowController {
         return SaveOptions(format: SaveOptions.defaultFormat(for: imageDocument?.info.typeIdentifier ?? ""), encode: encode)
     }
 
-    /// File > Save: overwrites the original only after confirmation; unsupported formats go to Save As.
+    /// File > Save: overwrites the original (asking first unless turned off in Settings); unsupported formats go to Save As.
     @objc func saveDocument(_ sender: Any?) {
         guard let doc = imageDocument else { return }
         let options = defaultSaveOptions
         guard let url = SaveOptions.inPlaceTarget(doc, format: options.format) else { return saveDocumentAs(sender) }
-        guard Dialogs.confirm("Replace “\(url.lastPathComponent)” with the edited image?", info: SaveWarnings.text(for: options), ok: "Replace") else { return }
+        guard confirmOverwrite(url, options: options) else { return }
         save(to: url, options: options)
+    }
+
+    func confirmOverwrite(_ url: URL, options: SaveOptions) -> Bool {
+        guard prefs.value(PrefKeys.confirmOverwrite) else { return true }
+        return Dialogs.confirm("Replace “\(url.lastPathComponent)” with the edited image?", info: SaveWarnings.text(for: options), ok: "Replace")
     }
 
     @objc func saveDocumentAs(_ sender: Any?) {

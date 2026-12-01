@@ -143,7 +143,7 @@ public final class FileSearchDialog {
     }
 
     static func text(_ onChange: @escaping (String) -> Void) -> NSTextField {
-        let field = NSTextField(string: "")
+        let field = TextInput.field()
         field.widthAnchor.constraint(equalToConstant: 200).isActive = true
         field.cell?.sendsActionOnEndEditing = true
         ActionTarget.attach(to: field) { onChange($0.stringValue) }

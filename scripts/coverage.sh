@@ -29,9 +29,8 @@ tests=()
 while IFS= read -r file; do tests+=("$file"); done < <(find Tests/AppTests -type f -name "*.swift" | sort)
 
 printf '%s\n' "==> Compiling instrumented test suite..."
-swiftc -Onone -sdk "$sdk_path" -module-name RunSwiftTests \
-    -profile-generate -profile-coverage-mapping \
-    "${sources[@]}" "${tests[@]}" -o "$test_bin"
+compile_swift_incremental ".build/coverage" "RunSwiftTests" "$sdk_path" "$test_bin" \
+    -Onone -profile-generate -profile-coverage-mapping -- "${sources[@]}" "${tests[@]}"
 
 printf '%s\n' "==> Running tests..."
 test_status=0

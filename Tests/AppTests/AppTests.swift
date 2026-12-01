@@ -92,14 +92,23 @@ enum AppTests {
             popup.selectItem(at: 2)
             builder.controlChanged(popup)
             try expectEqual(prefs.value(PrefKeys.sortOrder), "modified")
-            let number = builder.control(for: .number("x", PrefKeys.slideshowInterval, 1...10)) as! NSTextField
+            let number = builder.control(for: .number("x", PrefKeys.slideshowInterval, 1...10, unit: "seconds")) as! NSTextField
             number.stringValue = "99"
             builder.controlChanged(number)
             try expectEqual(prefs.value(PrefKeys.slideshowInterval), 10)
-            let integer = builder.control(for: .integer("x", PrefKeys.batchThreads, 0...4)) as! NSTextField
-            integer.stringValue = "3"
-            builder.controlChanged(integer)
-            try expectEqual(prefs.value(PrefKeys.batchThreads), 3)
+            try expectEqual(number.stringValue, "10", "the field shows the clamped value")
+            let slider = builder.control(for: .slider("x", PrefKeys.jpegQuality, 0.05...1) { "\(Int($0 * 100)) %" }) as! NSSlider
+            slider.doubleValue = 0.5
+            builder.controlChanged(slider)
+            try expectEqual(prefs.value(PrefKeys.jpegQuality), 0.5)
+            let valueLabel = slider.superview?.subviews.compactMap { $0 as? NSTextField }.first
+            try expectEqual(valueLabel?.stringValue, "50 %", "value label follows the slider")
+            prefs.set(3, for: PrefKeys.batchThreads)
+            let menu = builder.control(for: .integerChoice("x", PrefKeys.batchThreads, [(0, "Automatic"), (2, "2")])) as! NSPopUpButton
+            try expectEqual(menu.titleOfSelectedItem, "3", "a stored value outside the list is still shown")
+            menu.selectItem(at: 0)
+            builder.controlChanged(menu)
+            try expectEqual(prefs.value(PrefKeys.batchThreads), 0)
             let well = builder.control(for: .color("x", PrefKeys.backgroundColor)) as! NSColorWell
             well.color = NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)
             builder.controlChanged(well)
@@ -140,7 +149,57 @@ enum AppTests {
 }
 
 enum AppDelegateTests {
+    static func key(_ chars: String, _ flags: NSEvent.ModifierFlags = .command) -> NSEvent {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                         characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: 12)!
+    }
+
     static func run(_ t: TestRunner) {
+        t("Image commands reach the front viewer even when no window is key (e.g. after the Open panel)") {
+            let dir = try Fixtures.folder(count: 3)
+            let delegate = AppDelegate()
+            let previous = NSApp.delegate
+            NSApp.delegate = delegate
+            defer { NSApp.delegate = previous }
+            delegate.applicationDidFinishLaunching(Notification(name: .init("x")))
+            delegate.open([dir.appendingPathComponent("img2.png")])
+            let viewer = delegate.windows.viewers.last!
+            waitUntil { viewer.imageDocument != nil }
+            viewer.window?.resignKey()
+            let menu = NSApp.mainMenu!.item(withTitle: "Image")!.submenu!
+            menu.update()
+            let rotate = menu.items.first { $0.action == #selector(ViewerWindowController.rotateLeft(_:)) }!
+            try expect(rotate.isEnabled, "Rotate Left is enabled")
+            let width = viewer.imageDocument!.image.width
+            try expect(NSApp.sendAction(#selector(ViewerWindowController.rotateLeft(_:)), to: nil, from: rotate))
+            try expectEqual(viewer.imageDocument!.image.height, width, "the command rotated the image")
+            try expect(delegate.validateMenuItem(NSMenuItem(title: "Open", action: #selector(AppDelegate.openDocument(_:)), keyEquivalent: "")))
+            try expect(delegate.viewerHandling(#selector(NSApplicationDelegate.applicationWillTerminate(_:))) == nil, "only menu commands are forwarded")
+            viewer.showEmpty()
+            menu.update()
+            try expect(!rotate.isEnabled, "still disabled when there is no image")
+        }
+        t("Quit shortcut needs a second press; menu, Dock and other keys quit at once") {
+            var clock = Date(timeIntervalSince1970: 0)
+            let guardian = QuitGuard(interval: 1.5, now: { clock }, quitShortcut: { KeyShortcut("q", .command) })
+            try expect(guardian.allowsQuit(for: nil), "Dock / Apple Event")
+            let click = NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                           eventNumber: 0, clickCount: 1, pressure: 0)
+            try expect(guardian.allowsQuit(for: click), "menu click")
+            try expect(guardian.allowsQuit(for: key("w")), "closing the last window with ⌘W")
+            try expect(!guardian.allowsQuit(for: key("q")))
+            try expect(guardian.hint.label.stringValue.contains("⌘Q"))
+            clock += 1
+            try expect(guardian.allowsQuit(for: key("q")))
+            try expect(!guardian.allowsQuit(for: key("q")), "a confirmed pair starts over")
+            clock += 5
+            try expect(!guardian.allowsQuit(for: key("q")), "too slow: counts as a new first press")
+            guardian.hint.hide("other text")
+            guardian.hint.hide(guardian.hint.label.stringValue)
+            try expect(QuitGuard(quitShortcut: { nil }).allowsQuit(for: key("q")), "no quit shortcut assigned")
+            try expect(QuitGuard.currentShortcut() != nil)
+            try expectEqual(AppDelegate().applicationShouldTerminate(NSApp), .terminateNow)
+        }
         t("App delegate opens launch files, runs launch actions and snapshots") {
             let dir = try Fixtures.folder(count: 1)
             let delegate = AppDelegate()

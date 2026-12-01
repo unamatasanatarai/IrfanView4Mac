@@ -62,6 +62,7 @@ public enum PrefKeys {
     public static let restoreLastFile = PrefKey("general.restoreLastFile", false)
     public static let lastOpenedPath = PrefKey("general.lastOpenedPath", "")
     public static let confirmDelete = PrefKey("general.confirmDelete", true)
+    public static let confirmOverwrite = PrefKey("general.confirmOverwrite", true)
     /// "system", "light" or "dark".
     public static let appearance = PrefKey("general.appearance", "system")
     // Viewing
@@ -128,8 +129,10 @@ public extension NSColor {
     convenience init?(hexString: String) {
         let hex = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         guard hex.count == 6, let rgb = UInt32(hex, radix: 16) else { return nil }
-        self.init(srgbRed: CGFloat((rgb >> 16) & 0xFF) / 255, green: CGFloat((rgb >> 8) & 0xFF) / 255,
-                  blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
+        let red: CGFloat = CGFloat((rgb >> 16) & 0xFF) / 255
+        let green: CGFloat = CGFloat((rgb >> 8) & 0xFF) / 255
+        let blue: CGFloat = CGFloat(rgb & 0xFF) / 255
+        self.init(srgbRed: red, green: green, blue: blue, alpha: 1)
     }
 
     var hexString: String {

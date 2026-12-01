@@ -59,6 +59,17 @@ enum ThemeTests {
             try expectEqual(prefs.value(PrefKeys.thumbnailSize), 128)
             try expectEqual(resets, 1)
             try expect(PreferenceFormBuilder.heading("A").font?.pointSize == 13)
+            let integration = PreferencePanes.all.first { $0.title == "Integration" }!
+            let actionsOnly = PreferenceFormBuilder(prefs: prefs).makeView(integration)
+            try expect(!PresentationTests.allSubviews(actionsOnly).contains { ($0 as? NSButton)?.title == "Restore Defaults" }, "nothing to reset")
+            let builder = PreferenceFormBuilder(prefs: prefs)
+            let viewing = builder.makeView(PreferencePanes.all.first { $0.title == "Viewing" }!)
+            let well = PresentationTests.allSubviews(viewing).compactMap { $0 as? NSColorWell }.first!
+            let match = PresentationTests.allSubviews(viewing).compactMap { $0 as? NSButton }.first { $0.title == "Match light / dark mode" }!
+            try expect(!well.isEnabled, "custom colour is off while following light / dark mode")
+            match.state = .off
+            builder.controlChanged(match)
+            try expect(well.isEnabled)
             try expect(PreferenceFormBuilder.noteLabel("B").textColor == .secondaryLabelColor)
             let window = PreferencesWindowController(prefs: prefs)
             try expectEqual(window.window?.title, "General", "the title follows the selected tab")

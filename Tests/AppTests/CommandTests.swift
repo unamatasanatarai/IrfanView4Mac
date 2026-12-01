@@ -97,7 +97,7 @@ enum CommandTests {
             let row = model.rows.firstIndex { $0.id == "file.open" }!
             try expectEqual(vc.cellText(column: "shortcut", row: row), "⌘O")
             try expectEqual(vc.cellText(column: "group", row: row), "File")
-            try expect(vc.tableView(vc.table, viewFor: nil, row: row) is NSTextField)
+            try expect(vc.tableView(vc.table, viewFor: nil, row: row) is NSTableCellView)
             vc.table.selectRowIndexes([row], byExtendingSelection: false)
             vc.record(nil)
             try expect(vc.cellText(column: "shortcut", row: row).contains("Type"))
@@ -107,10 +107,10 @@ enum CommandTests {
             vc.apply(KeyShortcut("s", .command), to: model.rows[row])
             try expectEqual(model.shortcutText(model.rows[row]), "⌘S", "confirm override answers yes")
             let shortcutColumn = vc.table.tableColumns.first { $0.identifier.rawValue == "shortcut" }
-            try expect(vc.tableView(vc.table, viewFor: shortcutColumn, row: row) is NSTextField, "no warning without a conflict")
+            try expect((vc.tableView(vc.table, viewFor: shortcutColumn, row: row) as? NSTableCellView)?.textField != nil, "no warning without a conflict")
             model.store.reset(id: "file.save")
             let save = model.rows.firstIndex { $0.id == "file.save" }!
-            let warned = vc.tableView(vc.table, viewFor: shortcutColumn, row: save) as? NSStackView
+            let warned = vc.tableView(vc.table, viewFor: shortcutColumn, row: save)?.subviews.first as? NSStackView
             try expect(warned?.arrangedSubviews.last?.toolTip?.contains(model.rows[row].title) == true, "warning names the other command")
             vc.table.selectRowIndexes([row], byExtendingSelection: false)
             vc.clearShortcut(nil)
